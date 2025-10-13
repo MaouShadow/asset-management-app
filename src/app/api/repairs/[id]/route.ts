@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -13,17 +13,15 @@ export async function PUT(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    const { id } = await context.params;
     const { status, assignedTo } = await request.json();
 
-    const updateData: {
-      status?: string;
-      assignedTo?: string | null;
-    } = {};
+    const updateData: any = {};
     if (status) updateData.status = status;
     if (assignedTo !== undefined) updateData.assignedTo = assignedTo;
 
     const repair = await prisma.repair.update({
-      where: { id: params.id },
+      where: { id },
       data: updateData,
       include: {
         asset: true,
@@ -48,7 +46,7 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -56,8 +54,9 @@ export async function DELETE(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
+    const { id } = await context.params;
     await prisma.repair.delete({
-      where: { id: params.id },
+      where: { id },
     });
 
     return NextResponse.json({ message: "Repair deleted" });

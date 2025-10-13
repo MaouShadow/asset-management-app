@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -13,11 +13,12 @@ export async function PUT(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const { id } = await context.params;
     const { returnedAt } = await request.json();
 
     if (returnedAt) {
       const allocation = await prisma.allocation.findUnique({
-        where: { id: params.id },
+        where: { id },
         include: { asset: true },
       });
 
@@ -31,7 +32,7 @@ export async function PUT(
 
       // Update allocation with returnedAt
       const updatedAllocation = await prisma.allocation.update({
-        where: { id: params.id },
+        where: { id },
         data: { returnedAt: new Date(returnedAt) },
         include: { user: true, asset: true },
       });
